@@ -323,7 +323,7 @@ pub fn validate_nso<R: Read + Seek>(
         }
         disk.push(region(at, stored, size)?);
         let bss = if i == 2 { u32_at(&h, 0x3c) as u64 } else { 0 };
-        memory.push(region(mem, logical + bss, limits.max_image_bytes)?);
+        memory.push(region(mem, logical + bss, limits.max_module_image_bytes)?);
         decoded = decoded
             .checked_add(logical)
             .ok_or_else(|| invalid("NSO image overflow"))?;

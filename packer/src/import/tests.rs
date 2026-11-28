@@ -638,6 +638,26 @@ fn streamed_nso_raw_lz4_hashes_overlap_unknown_codec_and_missing_build() {
     }
 }
 #[test]
+fn nso_with_a_large_bss_is_accepted() {
+    let l = ImportLimits::default();
+    let c = CancellationToken::default();
+    let mut nso = synthetic::nso(0x43, false);
+    // 1 GiB of BSS after the data segment: well over the 512 MiB icon limit.
+    put(&mut nso, 0x3c, 1 << 30);
+    let f = validate_nso(&mut Cursor::new(&nso), nso.len() as u64, &l, &c).unwrap();
+    assert_eq!(f.build_id, Some([0x43; 32]));
+    // The image must still fit the 32-bit address range the header describes.
+    put(&mut nso, 0x3c, u32::MAX);
+    assert!(validate_nso(&mut Cursor::new(&nso), nso.len() as u64, &l, &c).is_err());
+    // A tighter limit still applies.
+    let tight = ImportLimits {
+        max_module_image_bytes: 1 << 20,
+        ..ImportLimits::default()
+    };
+    put(&mut nso, 0x3c, 1 << 30);
+    assert!(validate_nso(&mut Cursor::new(&nso), nso.len() as u64, &tight, &c).is_err());
+}
+#[test]
 fn zbic_nso_is_kept_without_decoding() {
     let l = ImportLimits::default();
     let c = CancellationToken::default();
